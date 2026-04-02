@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradeLog — Trading Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d0f14;
+      --surface:  #151820;
+      --surface2: #1c2030;
+      --border:   #252a3a;
+      --accent:   #00e5a0;
+      --danger:   #ff4757;
+      --text:     #e8ecf4;
+      --muted:    #6b7494;
+      --mono:     'Space Mono', monospace;
+      --sans:     'DM Sans', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ══ AUTH SCREEN ══════════════════════════════════ */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-wrap { width: 100%; max-width: 400px; }
+
+    .auth-logo {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 4px;
+      letter-spacing: -1px;
+    }
+    .auth-logo span { color: var(--text); }
+
+    .auth-tagline {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      letter-spacing: 0.5px;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 24px;
+      gap: 0;
+    }
+
+    .auth-tab {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .auth-tab.active { background: var(--surface); color: var(--text); }
+
+    .auth-form { display: flex; flex-direction: column; gap: 14px; }
+    .auth-form.hidden { display: none; }
+
+    .auth-field { display: flex; flex-direction: column; gap: 5px; }
+
+    .auth-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .auth-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 10px 13px;
+      font-size: 13px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+    .auth-input:focus { border-color: var(--accent); }
+
+    .auth-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 11px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: opacity 0.15s;
+      margin-top: 4px;
+    }
+    .auth-btn:hover { opacity: 0.85; }
+
+    .auth-error {
+      font-size: 12px;
+      color: var(--danger);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    .auth-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 16px;
+      line-height: 1.6;
+    }
+
+    /* ══ APP SCREEN ═══════════════════════════════════ */
+    #app-screen { display: none; flex-direction: column; min-height: 100vh; }
+    #app-screen.visible { display: flex; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 12px;
+    }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .logo span { color: var(--text); }
+
+    nav { display: flex; gap: 2px; flex-wrap: wrap; }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { background: var(--surface2); color: var(--text); }
+    .nav-btn.active { background: var(--surface2); color: var(--accent); }
+
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 11px 4px 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .logout-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+    main {
+      flex: 1;
+      padding: 24px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ══ STAT CARDS ═══════════════════════════════════ */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+    .stat-value.pos { color: var(--accent); }
+    .stat-value.neg { color: var(--danger); }
+    .stat-value.neu { color: var(--text); }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ══ CHART CARDS ══════════════════════════════════ */
+    .chart-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .chart-row { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* ══ SECTION HEADER ═══════════════════════════════ */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ══ TABLES ═══════════════════════════════════════ */
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface2); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+    .badge.long  { background: rgba(0,229,160,.12); color: var(--accent); }
+    .badge.short { background: rgba(255,71,87,.12);  color: var(--danger); }
+
+    .pnl-pos { color: var(--accent); font-family: var(--mono); font-weight: 700; }
+    .pnl-neg { color: var(--danger); font-family: var(--mono); font-weight: 700; }
+    .symbol  { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+
+    /* ══ FORM ══════════════════════════════════════════ */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 20px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      font-family: var(--sans);
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger    { background: var(--danger); color: #fff; }
+
+    .btn-del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px 6px;
+      line-height: 1;
+      transition: color 0.15s;
+      border-radius: 4px;
+    }
+    .btn-del:hover { color: var(--danger); background: rgba(255,71,87,.1); }
+
+    /* ══ CALENDAR ═════════════════════════════════════ */
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .cal-month { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+
+    .cal-header-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .cal-day-name {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 4px 0;
+    }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+
+    .cal-cell {
+      aspect-ratio: 1;
+      background: var(--surface2);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid transparent;
+      min-height: 54px;
+    }
+
+    .cal-cell.empty { background: transparent; border: none; }
+    .cal-cell.has-trades.pos { background: rgba(0,229,160,.1); border-color: rgba(0,229,160,.25); color: var(--accent); }
+    .cal-cell.has-trades.neg { background: rgba(255,71,87,.1);  border-color: rgba(255,71,87,.25);  color: var(--danger); }
+
+    .day-num { font-size: 13px; font-weight: 600; }
+    .day-pnl { font-size: 10px; font-family: var(--mono); }
+
+    /* ══ TAGS ══════════════════════════════════════════ */
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .tag:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ══ SETTINGS ══════════════════════════════════════ */
+    .settings-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      max-width: 420px;
+      margin-bottom: 16px;
+    }
+
+    .settings-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* ══ MISC ══════════════════════════════════════════ */
+    .empty-state { text-align: center; padding: 48px; color: var(--muted); font-size: 13px; }
+    .form-msg { font-size: 12px; color: var(--accent); display: none; }
+    .mb-24 { margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-logo">trade<span>log</span></div>
+    <div class="auth-tagline">Your personal trading journal</div>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab"        onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Login -->
+      <form class="auth-form" id="login-form" onsubmit="handleLogin(event)">
+        <div class="auth-field">
+          <div class="auth-label">Username</div>
+          <input class="auth-input" type="text" id="login-user" placeholder="Your username" autocomplete="username" required />
+        </div>
+        <div class="auth-field">
+          <div class="auth-label">Password</div>
+          <input class="auth-input" type="password" id="login-pass" placeholder="Your password" autocomplete="current-password" required />
+        </div>
+        <div class="auth-error" id="login-error"></div>
+        <button class="auth-btn" type="submit">Sign In</button>
+      </form>
+
+      <!-- Register -->
+      <form class="auth-form hidden" id="register-form" onsubmit="handleRegister(event)">
+        <div class="auth-field">
+          <div class="auth-label">Username</div>
+          <input class="auth-input" type="text" id="reg-user" placeholder="Choose a username" autocomplete="username" required />
+        </div>
+        <div class="auth-field">
+          <div class="auth-label">Password</div>
+          <input class="auth-input" type="password" id="reg-pass" placeholder="Min 6 characters" autocomplete="new-password" required />
+        </div>
+        <div class="auth-field">
+          <div class="auth-label">Confirm Password</div>
+          <input class="auth-input" type="password" id="reg-pass2" placeholder="Repeat password" autocomplete="new-password" required />
+        </div>
+        <div class="auth-error" id="reg-error"></div>
+        <button class="auth-btn" type="submit">Create Account</button>
+      </form>
+    </div>
+
+    <div class="auth-note">
+      All data is stored locally in your browser.<br>
+      Each account has its own private trade history.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     APP SCREEN
+══════════════════════════════════════════════ -->
+<div id="app-screen">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px;min-width:0">
+      <div class="logo">trade<span>log</span></div>
+      <nav>
+        <button class="nav-btn active" onclick="showView('dashboard')">Dashboard</button>
+        <button class="nav-btn"        onclick="showView('journal')">Journal</button>
+        <button class="nav-btn"        onclick="showView('calendar')">Calendar</button>
+        <button class="nav-btn"        onclick="showView('add')">+ Add Trade</button>
+        <button class="nav-btn"        onclick="showView('settings')">Settings</button>
+      </nav>
+    </div>
+    <div class="header-right">
+      <div class="user-pill">
+        <div class="user-avatar" id="user-avatar"></div>
+        <span id="user-label" style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-title">Cumulative P&amp;L</div>
+          <div style="position:relative;height:200px"><canvas id="pnl-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Win / Loss</div>
+          <div style="position:relative;height:200px"><canvas id="wl-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card mb-24">
+        <div class="chart-title">P&amp;L by Symbol</div>
+        <div style="position:relative;height:160px"><canvas id="sym-chart"></canvas></div>
+      </div>
+      <div class="section-header"><span class="section-title">Recent Trades</span></div>
+      <div class="chart-card" style="padding:0;overflow:hidden">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th>
+              <th>Entry</th><th>Exit</th><th>P&amp;L</th><th>R-Multiple</th><th>Setup</th>
+            </tr></thead>
+            <tbody id="recent-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="view" id="view-journal">
+      <div class="section-header">
+        <span class="section-title">All Trades</span>
+        <div style="display:flex;gap:8px">
+          <select id="filter-side" onchange="renderJournal()" style="width:auto">
+            <option value="">All Sides</option>
+            <option value="long">Long</option>
+            <option value="short">Short</option>
+          </select>
+          <select id="filter-result" onchange="renderJournal()" style="width:auto">
+            <option value="">All Results</option>
+            <option value="win">Winners</option>
+            <option value="loss">Losers</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-card" style="padding:0;overflow:hidden">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th>
+              <th>Entry</th><th>Exit</th><th>Stop</th><th>P&amp;L</th>
+              <th>R</th><th>Setup</th><th>Notes</th><th></th>
+            </tr></thead>
+            <tbody id="journal-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="view" id="view-calendar">
+      <div class="chart-card">
+        <div class="cal-nav">
+          <button class="btn secondary" onclick="calPrev()" style="padding:6px 14px">&#8592;</button>
+          <span class="cal-month" id="cal-month-label"></span>
+          <button class="btn secondary" onclick="calNext()" style="padding:6px 14px">&#8594;</button>
+        </div>
+        <div class="cal-header-row">
+          <div class="cal-day-name">Sun</div><div class="cal-day-name">Mon</div>
+          <div class="cal-day-name">Tue</div><div class="cal-day-name">Wed</div>
+          <div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div>
+          <div class="cal-day-name">Sat</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </div>
+
+    <!-- ADD TRADE -->
+    <div class="view" id="view-add">
+      <div class="form-card">
+        <div style="font-size:16px;font-weight:600;margin-bottom:18px">Log New Trade</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="f-date" /></div>
+          <div class="form-group"><label>Symbol</label><input type="text" id="f-symbol" placeholder="AAPL" /></div>
+          <div class="form-group"><label>Side</label>
+            <select id="f-side"><option value="long">Long</option><option value="short">Short</option></select>
+          </div>
+          <div class="form-group"><label>Quantity</label><input type="number" id="f-qty" placeholder="100" min="1" /></div>
+          <div class="form-group"><label>Entry Price</label><input type="number" id="f-entry" step="0.01" placeholder="0.00" /></div>
+          <div class="form-group"><label>Exit Price</label><input type="number" id="f-exit" step="0.01" placeholder="0.00" /></div>
+          <div class="form-group"><label>Stop Loss</label><input type="number" id="f-stop" step="0.01" placeholder="0.00" /></div>
+          <div class="form-group"><label>Setup / Tag</label><input type="text" id="f-setup" placeholder="Breakout, VWAP…" /></div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Notes</label>
+          <textarea id="f-notes" placeholder="What went well? What could improve?"></textarea>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn" onclick="addTrade()">Log Trade</button>
+          <button class="btn secondary" onclick="clearForm()">Clear</button>
+          <span class="form-msg" id="form-msg">&#10003; Trade logged!</span>
+        </div>
+      </div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase">Frequent Setups</div>
+      <div class="tag-list" id="setup-tags"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="view" id="view-settings">
+      <div style="font-size:16px;font-weight:600;margin-bottom:20px">Account Settings</div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Change Password</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" id="cp-current" placeholder="Current password" />
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" id="cp-new" placeholder="Min 6 characters" />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="cp-confirm" placeholder="Repeat new password" />
+          </div>
+          <div class="auth-error" id="cp-error"></div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button class="btn" onclick="changePassword()" style="padding:9px 18px">Update Password</button>
+            <span class="form-msg" id="cp-msg">&#10003; Password updated!</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Danger Zone</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6">
+          Permanently delete all your trade data. This cannot be undone.
+        </p>
+        <button class="btn danger" onclick="clearAllTrades()">Delete All My Trades</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   AUTH HELPERS
+   Uses Web Crypto SHA-256 for password hashing.
+   Passwords are never stored in plaintext.
+════════════════════════════════════════════════════ */
+
+async function hashPassword(password) {
+  const enc    = new TextEncoder().encode(password + '__tradelog_2026__');
+  const buf    = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem('tl_users') || '{}'); } catch { return {}; }
+}
+function saveUsers(u)  { localStorage.setItem('tl_users', JSON.stringify(u)); }
+
+function tradesKey(u)  { return 'tl_trades_' + u; }
+function getUserTrades(u) {
+  try { return JSON.parse(localStorage.getItem(tradesKey(u)) || '[]'); } catch { return []; }
+}
+function saveUserTrades(u, t) { localStorage.setItem(tradesKey(u), JSON.stringify(t)); }
+
+/* ════════════════════════════════════════════════════
+   SESSION  (persists across browser tab closes)
+════════════════════════════════════════════════════ */
+let currentUser = null;
+
+function getSession()     { try { return localStorage.getItem('tl_session') || null; } catch { return null; } }
+function setSession(u)    { localStorage.setItem('tl_session', u); }
+function clearSession()   { localStorage.removeItem('tl_session'); }
+
+/* ════════════════════════════════════════════════════
+   AUTH UI
+════════════════════════════════════════════════════ */
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((b, i) =>
+    b.classList.toggle('active', i === (tab === 'login' ? 0 : 1))
+  );
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('reg-error').textContent   = '';
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById('login-user').value.trim().toLowerCase();
+  const password = document.getElementById('login-pass').value;
+  const errEl    = document.getElementById('login-error');
+
+  if (!username || !password) { errEl.textContent = 'Please fill in all fields.'; return; }
+
+  const users = getUsers();
+  if (!users[username]) { errEl.textContent = 'Account not found.'; return; }
+
+  const hash = await hashPassword(password);
+  if (users[username].hash !== hash) { errEl.textContent = 'Incorrect password.'; return; }
+
+  loginUser(username);
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  const username = document.getElementById('reg-user').value.trim().toLowerCase();
+  const password = document.getElementById('reg-pass').value;
+  const confirm  = document.getElementById('reg-pass2').value;
+  const errEl    = document.getElementById('reg-error');
+
+  if (!username || !password) { errEl.textContent = 'Please fill in all fields.'; return; }
+  if (username.length < 3)    { errEl.textContent = 'Username must be at least 3 characters.'; return; }
+  if (!/^[a-z0-9_]+$/.test(username)) { errEl.textContent = 'Letters, numbers, underscore only.'; return; }
+  if (password.length < 6)   { errEl.textContent = 'Password must be at least 6 characters.'; return; }
+  if (password !== confirm)   { errEl.textContent = 'Passwords do not match.'; return; }
+
+  const users = getUsers();
+  if (users[username]) { errEl.textContent = 'That username is already taken.'; return; }
+
+  const hash = await hashPassword(password);
+  users[username] = { hash, created: new Date().toISOString() };
+  saveUsers(users);
+  loginUser(username);
+}
+
+function loginUser(username) {
+  currentUser = username;
+  setSession(username);
+
+  document.getElementById('user-avatar').textContent = username.slice(0,2).toUpperCase();
+  document.getElementById('user-label').textContent  = username;
+
+  trades = getUserTrades(username);
+
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').classList.add('visible');
+
+  showView('dashboard');
+}
+
+function logout() {
+  currentUser = null;
+  clearSession();
+  trades = [];
+  destroyCharts();
+
+  document.getElementById('app-screen').classList.remove('visible');
+  document.getElementById('auth-screen').style.display = 'flex';
+
+  ['login-user','login-pass','reg-user','reg-pass','reg-pass2']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('reg-error').textContent   = '';
+  switchTab('login');
+}
+
+/* ════════════════════════════════════════════════════
+   APP STATE
+════════════════════════════════════════════════════ */
+let trades  = [];
+let calDate = new Date();
+let pnlChart, wlChart, symChart;
+
+function saveTrades() { if (currentUser) saveUserTrades(currentUser, trades); }
+
+function destroyCharts() {
+  [pnlChart, wlChart, symChart].forEach(c => { if (c) c.destroy(); });
+  pnlChart = wlChart = symChart = null;
+}
+
+/* ════════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════════ */
+function pnl(t)  { return (t.exit - t.entry) * t.qty * (t.side === 'long' ? 1 : -1); }
+
+function rMultiple(t) {
+  if (!t.stop) return null;
+  const risk = Math.abs(t.entry - t.stop) * t.qty;
+  return risk === 0 ? null : pnl(t) / risk;
+}
+
+function fmt(n) {
+  return (n >= 0 ? '+' : '') + n.toLocaleString('en-US', {
+    style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+}
+
+function fmtR(r) { return r === null ? '-' : (r >= 0 ? '+' : '') + r.toFixed(2) + 'R'; }
+function uid()   { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+/* ════════════════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════════════════ */
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  const labels = { dashboard:'Dashboard', journal:'Journal', calendar:'Calendar', add:'+ Add Trade', settings:'Settings' };
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    if (btn.textContent.trim() === labels[v]) btn.classList.add('active');
+  });
+  if (v === 'dashboard') renderDashboard();
+  if (v === 'journal')   renderJournal();
+  if (v === 'calendar')  renderCalendar();
+  if (v === 'add')       { setDefaultDate(); renderSetupTags(); }
+}
+
+/* ════════════════════════════════════════════════════
+   DASHBOARD
+════════════════════════════════════════════════════ */
+function renderDashboard() {
+  const sorted   = [...trades].sort((a,b) => a.date < b.date ? -1 : 1);
+  const wins     = sorted.filter(t => pnl(t) > 0);
+  const losses   = sorted.filter(t => pnl(t) <= 0);
+  const totalPnl = sorted.reduce((s,t) => s + pnl(t), 0);
+  const winRate  = sorted.length ? ((wins.length / sorted.length) * 100).toFixed(1) : 0;
+  const avgWin   = wins.length   ? wins.reduce((s,t)=>s+pnl(t),0)/wins.length     : 0;
+  const avgLoss  = losses.length ? losses.reduce((s,t)=>s+pnl(t),0)/losses.length : 0;
+  const pfRatio  = avgLoss !== 0 ? Math.abs(avgWin / avgLoss) : 0;
+  const rVals    = sorted.map(t=>rMultiple(t)).filter(r=>r!==null);
+  const avgR     = rVals.length ? rVals.reduce((s,r)=>s+r,0)/rVals.length : 0;
+  const best     = wins.length   ? Math.max(...wins.map(t=>pnl(t)))   : null;
+  const worst    = losses.length ? Math.min(...losses.map(t=>pnl(t))) : null;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total P&L</div>
+      <div class="stat-value ${totalPnl>=0?'pos':'neg'}">${fmt(totalPnl)}</div>
+      <div class="stat-sub">${sorted.length} trades total</div></div>
+    <div class="stat-card"><div class="stat-label">Win Rate</div>
+      <div class="stat-value neu">${winRate}%</div>
+      <div class="stat-sub">${wins.length}W / ${losses.length}L</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Win</div>
+      <div class="stat-value pos">${fmt(avgWin)}</div>
+      <div class="stat-sub">Avg loss: ${fmt(avgLoss)}</div></div>
+    <div class="stat-card"><div class="stat-label">Profit Factor</div>
+      <div class="stat-value ${pfRatio>=1?'pos':'neg'}">${pfRatio.toFixed(2)}</div>
+      <div class="stat-sub">Avg R: ${avgR>=0?'+':''}${avgR.toFixed(2)}R</div></div>
+    <div class="stat-card"><div class="stat-label">Best Trade</div>
+      <div class="stat-value pos">${best!==null?fmt(best):'-'}</div></div>
+    <div class="stat-card"><div class="stat-label">Worst Trade</div>
+      <div class="stat-value neg">${worst!==null?fmt(worst):'-'}</div></div>
+  `;
+
+  destroyCharts();
+
+  if (!sorted.length) {
+    document.getElementById('recent-tbody').innerHTML =
+      `<tr><td colspan="9" class="empty-state">No trades yet — log your first trade!</td></tr>`;
+    return;
+  }
+
+  // Cumulative P&L chart
+  let cum = 0;
+  const cumData = sorted.map(t => { cum += pnl(t); return parseFloat(cum.toFixed(2)); });
+  const lineColor = totalPnl >= 0 ? '#00e5a0' : '#ff4757';
+
+  const ctx1 = document.getElementById('pnl-chart').getContext('2d');
+  pnlChart = new Chart(ctx1, {
+    type: 'line',
+    data: { labels: sorted.map(t=>t.date.slice(5)), datasets: [{
+      data: cumData, borderColor: lineColor, borderWidth: 2,
+      pointRadius: 3, pointBackgroundColor: lineColor, fill: true,
+      backgroundColor: ctx => {
+        const g = ctx.chart.ctx.createLinearGradient(0,0,0,180);
+        g.addColorStop(0, lineColor+'40'); g.addColorStop(1, lineColor+'00'); return g;
+      }, tension: 0.4
+    }]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmt(c.raw)}} },
+      scales:{
+        x:{ ticks:{color:'#6b7494',font:{size:10},maxRotation:45,autoSkip:true}, grid:{color:'#252a3a'} },
+        y:{ ticks:{color:'#6b7494',font:{size:10},callback:v=>'$'+v.toLocaleString()}, grid:{color:'#252a3a'} }
+      }
+    }
+  });
+
+  // Win/Loss donut
+  const ctx2 = document.getElementById('wl-chart').getContext('2d');
+  wlChart = new Chart(ctx2, {
+    type: 'doughnut',
+    data: { labels:['Wins','Losses'], datasets:[{
+      data:[wins.length,losses.length],
+      backgroundColor:['#00e5a080','#ff475780'],
+      borderColor:['#00e5a0','#ff4757'], borderWidth:1.5
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>c.label+': '+c.raw}} },
+      layout:{padding:8}
+    }
+  });
+
+  // Symbol PnL bar
+  const symMap = {};
+  sorted.forEach(t => { symMap[t.symbol] = (symMap[t.symbol]||0) + pnl(t); });
+  const syms = Object.keys(symMap).sort((a,b) => symMap[b]-symMap[a]);
+
+  const ctx3 = document.getElementById('sym-chart').getContext('2d');
+  symChart = new Chart(ctx3, {
+    type: 'bar',
+    data: { labels: syms, datasets:[{
+      data: syms.map(s=>parseFloat(symMap[s].toFixed(2))),
+      backgroundColor: syms.map(s=>symMap[s]>=0?'#00e5a060':'#ff475760'),
+      borderColor:     syms.map(s=>symMap[s]>=0?'#00e5a0':'#ff4757'),
+      borderWidth:1.5, borderRadius:4
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmt(c.raw)}} },
+      scales:{
+        x:{ ticks:{color:'#6b7494',font:{size:11}}, grid:{color:'#252a3a'} },
+        y:{ ticks:{color:'#6b7494',font:{size:10},callback:v=>'$'+v.toLocaleString()}, grid:{color:'#252a3a'} }
+      }
+    }
+  });
+
+  // Recent trades
+  const recent = [...sorted].reverse().slice(0,5);
+  document.getElementById('recent-tbody').innerHTML = recent.map(t => {
+    const p = pnl(t); const r = rMultiple(t);
+    return `<tr>
+      <td style="color:var(--muted)">${t.date}</td>
+      <td class="symbol">${t.symbol}</td>
+      <td><span class="badge ${t.side}">${t.side.toUpperCase()}</span></td>
+      <td>${t.qty}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(t.entry).toFixed(2)}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(t.exit).toFixed(2)}</td>
+      <td class="${p>=0?'pnl-pos':'pnl-neg'}">${fmt(p)}</td>
+      <td style="color:${r===null?'var(--muted)':r>=0?'var(--accent)':'var(--danger)'};">${fmtR(r)}</td>
+      <td><span class="tag" style="cursor:default">${t.setup||'-'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════════
+   JOURNAL
+════════════════════════════════════════════════════ */
+function renderJournal() {
+  const side   = document.getElementById('filter-side').value;
+  const result = document.getElementById('filter-result').value;
+  let filtered = [...trades].sort((a,b) => a.date < b.date ? 1 : -1);
+  if (side)              filtered = filtered.filter(t => t.side === side);
+  if (result === 'win')  filtered = filtered.filter(t => pnl(t) > 0);
+  if (result === 'loss') filtered = filtered.filter(t => pnl(t) <= 0);
+
+  const tbody = document.getElementById('journal-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="12" class="empty-state">No trades match your filters</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => {
+    const p = pnl(t); const r = rMultiple(t);
+    return `<tr>
+      <td style="color:var(--muted);white-space:nowrap">${t.date}</td>
+      <td class="symbol">${t.symbol}</td>
+      <td><span class="badge ${t.side}">${t.side.toUpperCase()}</span></td>
+      <td>${t.qty}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(t.entry).toFixed(2)}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(t.exit).toFixed(2)}</td>
+      <td style="font-family:var(--mono);color:var(--muted)">${t.stop?'$'+parseFloat(t.stop).toFixed(2):'-'}</td>
+      <td class="${p>=0?'pnl-pos':'pnl-neg'}">${fmt(p)}</td>
+      <td style="color:${r===null?'var(--muted)':r>=0?'var(--accent)':'var(--danger)'};">${fmtR(r)}</td>
+      <td><span class="tag" style="cursor:default;font-size:11px">${t.setup||'-'}</span></td>
+      <td style="color:var(--muted);font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+          title="${(t.notes||'').replace(/"/g,'&quot;')}">${t.notes||''}</td>
+      <td><button class="btn-del" onclick="deleteTrade('${t.id}')" title="Delete">×</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteTrade(id) {
+  if (!confirm('Delete this trade?')) return;
+  trades = trades.filter(t => String(t.id) !== String(id));
+  saveTrades();
+  renderJournal();
+}
+
+/* ════════════════════════════════════════════════════
+   CALENDAR
+════════════════════════════════════════════════════ */
+function renderCalendar() {
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  document.getElementById('cal-month-label').textContent =
+    calDate.toLocaleString('default', { month:'long', year:'numeric' });
+
+  const first = new Date(y, m, 1);
+  const last  = new Date(y, m+1, 0);
+  const dayMap = {};
+  trades.forEach(t => {
+    const [ty,tm,td] = t.date.split('-').map(Number);
+    if (ty===y && tm===m+1) {
+      if (!dayMap[td]) dayMap[td] = { pnl:0, count:0 };
+      dayMap[td].pnl += pnl(t); dayMap[td].count++;
+    }
+  });
+
+  const cells = [];
+  for (let i = 0; i < first.getDay(); i++) cells.push(null);
+  for (let d = 1; d <= last.getDate(); d++) cells.push(d);
+
+  document.getElementById('cal-grid').innerHTML = cells.map(d => {
+    if (!d) return `<div class="cal-cell empty"></div>`;
+    const info = dayMap[d];
+    const cls  = info ? (info.pnl >= 0 ? 'has-trades pos' : 'has-trades neg') : '';
+    return `<div class="cal-cell ${cls}">
+      <span class="day-num">${d}</span>
+      ${info ? `<span class="day-pnl">${info.pnl>=0?'+':''}$${Math.abs(info.pnl).toFixed(0)}</span>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function calPrev() { calDate = new Date(calDate.getFullYear(), calDate.getMonth()-1, 1); renderCalendar(); }
+function calNext() { calDate = new Date(calDate.getFullYear(), calDate.getMonth()+1, 1); renderCalendar(); }
+
+/* ════════════════════════════════════════════════════
+   ADD TRADE
+════════════════════════════════════════════════════ */
+function setDefaultDate() {
+  const el = document.getElementById('f-date');
+  if (!el.value) el.value = new Date().toISOString().slice(0,10);
+}
+
+function renderSetupTags() {
+  const setups = {};
+  trades.forEach(t => { if (t.setup) setups[t.setup] = (setups[t.setup]||0)+1; });
+  document.getElementById('setup-tags').innerHTML =
+    Object.entries(setups).sort((a,b)=>b[1]-a[1]).map(([s,c]) =>
+      `<span class="tag" onclick="document.getElementById('f-setup').value='${s}'">${s} <span style="color:var(--accent)">${c}</span></span>`
+    ).join('');
+}
+
+function addTrade() {
+  const symbol = (document.getElementById('f-symbol').value||'').toUpperCase().trim();
+  const date   = document.getElementById('f-date').value;
+  const side   = document.getElementById('f-side').value;
+  const qty    = parseFloat(document.getElementById('f-qty').value);
+  const entry  = parseFloat(document.getElementById('f-entry').value);
+  const exit   = parseFloat(document.getElementById('f-exit').value);
+  const stop   = parseFloat(document.getElementById('f-stop').value) || null;
+  const setup  = document.getElementById('f-setup').value.trim();
+  const notes  = document.getElementById('f-notes').value.trim();
+
+  if (!symbol || !date || !qty || !entry || !exit) {
+    alert('Please fill in Symbol, Date, Quantity, Entry, and Exit.'); return;
+  }
+
+  trades.push({ id:uid(), date, symbol, side, qty, entry, exit, stop, setup, notes });
+  trades.sort((a,b) => a.date < b.date ? -1 : 1);
+  saveTrades();
+  clearForm();
+  renderSetupTags();
+
+  const msg = document.getElementById('form-msg');
+  msg.style.display = 'inline';
+  setTimeout(() => { msg.style.display = 'none'; }, 2500);
+}
+
+function clearForm() {
+  ['f-symbol','f-qty','f-entry','f-exit','f-stop','f-setup','f-notes']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-side').value = 'long';
+  setDefaultDate();
+}
+
+/* ════════════════════════════════════════════════════
+   SETTINGS
+════════════════════════════════════════════════════ */
+async function changePassword() {
+  const current = document.getElementById('cp-current').value;
+  const newPass = document.getElementById('cp-new').value;
+  const confirm = document.getElementById('cp-confirm').value;
+  const errEl   = document.getElementById('cp-error');
+  errEl.textContent = '';
+
+  if (!current || !newPass || !confirm) { errEl.textContent = 'Please fill in all fields.'; return; }
+  if (newPass.length < 6)  { errEl.textContent = 'New password must be at least 6 characters.'; return; }
+  if (newPass !== confirm) { errEl.textContent = 'New passwords do not match.'; return; }
+
+  const users   = getUsers();
+  const curHash = await hashPassword(current);
+  if (users[currentUser].hash !== curHash) { errEl.textContent = 'Current password is incorrect.'; return; }
+
+  users[currentUser].hash = await hashPassword(newPass);
+  saveUsers(users);
+  ['cp-current','cp-new','cp-confirm'].forEach(id => document.getElementById(id).value = '');
+
+  const msg = document.getElementById('cp-msg');
+  msg.style.display = 'inline';
+  setTimeout(() => { msg.style.display = 'none'; }, 2500);
+}
+
+function clearAllTrades() {
+  if (!confirm('Delete ALL your trades permanently? This cannot be undone.')) return;
+  trades = [];
+  saveTrades();
+  showView('dashboard');
+}
+
+/* ════════════════════════════════════════════════════
+   INIT — auto-resume session if cookie exists
+════════════════════════════════════════════════════ */
+(function init() {
+  const saved = getSession();
+  const users = getUsers();
+  if (saved && users[saved]) {
+    loginUser(saved);
+  }
+})();
+</script>
+</body>
+</html>
